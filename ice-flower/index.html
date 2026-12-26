@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400&family=Caveat:wght@600&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -179,7 +179,38 @@
       #musicBtn.off .slash { display: block; }
       #musicBtn.off { color: rgba(190, 215, 235, 0.55); }
 
+      /* ---------- cute landing ---------- */
+      #landing { justify-content: space-between; padding-top: calc(16vh + env(safe-area-inset-top, 0px)); }
+      #landing .hello {
+        margin: 0 0 6px; font-family: "Caveat", cursive; font-weight: 600;
+        font-size: clamp(2.1rem, 10vw, 4.6rem); white-space: nowrap; line-height: 1.1; color: #ffd3e4;
+        text-shadow: 0 0 26px rgba(255,140,190,.65), 0 2px 8px rgba(0,0,0,.6);
+      }
+      #landing .line { margin: 0; }
+      #landing .heart { display: inline-block; animation: beat 1.6s ease-in-out infinite; }
+      @keyframes beat { 0%,100% { transform: scale(1) rotate(-6deg); } 25% { transform: scale(1.22) rotate(4deg); } }
+      #tapBtn {
+        border-color: rgba(255,190,218,.75); background: rgba(90,30,62,.45); color: #ffeaf3;
+        letter-spacing: .02em; text-transform: none; font-size: .95rem; white-space: nowrap; padding: 14px 22px;
+        animation: pinkpulse 2.4s ease-out infinite;
+      }
+      #tapBtn:hover, #tapBtn:focus-visible { background: rgba(130,45,90,.6); border-color: #ffd3e4; }
+      @keyframes pinkpulse {
+        0% { box-shadow: 0 0 0 0 rgba(255,150,200,.45); }
+        75%,100% { box-shadow: 0 0 0 18px rgba(255,150,200,0); }
+      }
+      #whisper {
+        position: fixed; left: 0; right: 0; top: calc(19vh + env(safe-area-inset-top, 0px));
+        margin: 0 auto; padding: 0 28px; max-width: 30ch; text-align: center; pointer-events: none;
+        font-family: "Caveat", cursive; font-weight: 600; font-size: clamp(1.9rem, 7.5vw, 2.7rem);
+        line-height: 1.25; color: #fff1f7;
+        text-shadow: 0 0 20px rgba(255,140,190,.6), 0 2px 8px rgba(0,0,0,.8);
+        opacity: 0; transform: translateY(12px); transition: opacity 1.2s ease, transform 1.2s ease;
+      }
+      #whisper.show { opacity: 1; transform: none; }
+
       @media (prefers-reduced-motion: reduce) {
+        #landing .heart { animation: none; }
         #landing .line, #tapBtn { animation: none; }
         #landing, #dedication { transition-duration: 0.2s; }
       }
@@ -188,9 +219,12 @@
   <body>
     <canvas id="scene" aria-label="A crystal resting on a frozen lake at night, waiting to bloom into an ice flower"></canvas>
 
-    <div id="landing" role="button" tabindex="0" aria-label="Tap to break the ice">
-      <p class="line">I heard someone&rsquo;s mood was off&hellip;<br />so I made this.</p>
-      <button id="tapBtn" type="button">Tap to break the ice</button>
+    <div id="landing" role="button" tabindex="0" aria-label="Tap to open your surprise">
+      <div>
+        <p class="hello">Hey Mehzabin <span class="heart">&#9825;</span></p>
+        <p class="line">Shunlam tomar mon ta ajke<br />ektu kharap&hellip;</p>
+      </div>
+      <button id="tapBtn" type="button">Tap koro, ekta surprise ache &#127800;</button>
     </div>
 
     <button id="musicBtn" type="button" aria-label="Turn music off" aria-pressed="true">
@@ -202,9 +236,11 @@
       </svg>
     </button>
 
+    <div id="whisper" aria-live="polite"></div>
+
     <div id="dedication" aria-live="polite">
-      <p>For <span class="name">Mehzabin</span> &mdash; may your mood bloom like this flower.</p>
-      <button id="againBtn" type="button">Bloom again</button>
+      <p><span class="name">Mehzabin</span>, tomar mon ta ei phool er moto phute uthuk &#9825;</p>
+      <button id="againBtn" type="button">Abar dekho</button>
     </div>
 
     <script>
@@ -642,6 +678,9 @@
         var crackStart = 0, loopStart = 0, loopsDone = 0;
         var pulses = []; // {t0}
         var heartbeatAt = [5000, 8000, 11000];
+        var HOLD_AT = 12.6, HOLD = 48; // seconds: the scene stays in bloom while she listens
+        var CYCLE = LOOP + HOLD * 1000;
+        var curTs = 0, holdT = -1;
         var firedBeats = [false, false, false];
         var idleStart = performance.now();
 
@@ -705,16 +744,7 @@
           musicStarted = true;
           // The toggle appears with the ice-break, as the music starts.
           musicBtn.classList.add("show");
-          // Pre-check with fetch: a missing bgm.mp3 then never reaches the
-          // audio element, so the page stays silent with a clean console.
-          if (window.fetch) {
-            fetch("bgm.mp3", { method: "HEAD" }).then(function (res) {
-              if (res && res.ok) { beginAudio(); }
-              else { musicStarted = false; }
-            }).catch(function () { musicStarted = false; });
-          } else {
-            beginAudio();
-          }
+          beginAudio();
         }
 
         function beginAudio() {
@@ -768,18 +798,14 @@
         function startExperience() {
           if (state !== "idle") return;
           makeCracks();
+          startMusic(); // inside the tap itself, so phones allow the sound
           state = "crack";
           crackStart = performance.now();
           landing.classList.add("gone");
           // The music begins with the ice-break itself — never on the landing.
           if (reduced) {
-            startMusic();
-          } else {
-            setTimeout(startMusic, 450);
-          }
-          if (reduced) {
             state = "loop";
-            loopStart = performance.now() - 12500; // jump to full bloom
+            loopStart = performance.now() - 12600; // jump to the listening moment
             dedication.classList.add("show");
           }
         }
@@ -797,6 +823,184 @@
           pulses = [];
           makeCracks();
         });
+
+        /* ---------- the girl by the lake ---------- */
+        var sil = document.createElement("canvas"), sg = sil.getContext("2d");
+        var mood = 0, lastNow = 0, floaters = [], nextFloat = 0, shownLine = -1;
+        var whisper = document.getElementById("whisper");
+        var LINES = [
+          "Ektu boshe gaan ta shuno\u2026 \u266A",
+          "Ajke kichu bolte hobe na, shudhu shuno",
+          "Tomar kotha gula onek shundor, jano?",
+          "Ar tomar mon ta tar cheyeo bhalo",
+          "Mon kharap thakleo tumi eka na",
+          "Ektu hasho\u2026 ei to, hoye geche \u2661"
+        ];
+
+        function girlSpot() {
+          var s = clamp(H * 0.15, 80, 180) / 100;
+          return { s: s, x: Math.max(W * 0.17, 60 * s + 6), y: H * 0.665 };
+        }
+
+        function limb(g, pts, w) {
+          g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]);
+          for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+          g.stroke();
+        }
+        function oval(g, x, y, rx, ry, rot) {
+          g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fill();
+        }
+
+        // local units: she is about 80 tall, seat at (0,0), facing right
+        function paintSilhouette(now, s) {
+          var k = s * DPR, t = reduced ? 0 : now * 0.001;
+          sil.width = Math.ceil(120 * k); sil.height = Math.ceil(100 * k);
+          sg.setTransform(k, 0, 0, k, 60 * k, 92 * k);
+          sg.fillStyle = sg.strokeStyle = "#04070f";
+          sg.lineCap = "round"; sg.lineJoin = "round";
+
+          // skirt and torso
+          sg.beginPath();
+          sg.moveTo(-18, 0); sg.bezierCurveTo(-19, -16, -12, -22, -11, -30);
+          sg.bezierCurveTo(-11, -42, -8, -48, -2, -48);
+          sg.bezierCurveTo(5, -47, 6, -40, 4, -32);
+          sg.bezierCurveTo(3, -22, 6, -17, 14, -14);
+          sg.lineTo(16, 0); sg.closePath(); sg.fill();
+          limb(sg, [-4, -9, 19, -32], 12);       // thigh
+          limb(sg, [19, -32, 29, -5], 8);        // shin
+          oval(sg, 32, -3, 6.5, 3.2);            // foot
+          limb(sg, [-3, -40, 6, -25, 22, -30], 5.5); // arm around knees
+
+          // head: lowered while sad, lifts and sways as the flowers bloom
+          sg.save();
+          sg.translate(-2, -47);
+          sg.rotate(0.34 * (1 - mood) - 0.08 * mood + Math.sin(t * 1.5) * 0.06 * mood);
+          limb(sg, [0, 0, 1, -7], 6);
+          oval(sg, 2, -17, 11.5, 12);
+          oval(sg, 12.6, -15, 2.2, 1.8);         // nose
+          var w = Math.sin(t * 1.1) * 2.5;
+          sg.beginPath();                        // long hair
+          sg.moveTo(8, -27); sg.bezierCurveTo(-10, -37, -18, -18, -15, -4);
+          sg.bezierCurveTo(-14, 8, -22 + w, 14, -27 + w, 20);
+          sg.bezierCurveTo(-13 + w, 22, -4, 13, -3, 3);
+          sg.bezierCurveTo(-3, -6, 0, -10, 2, -14);
+          sg.bezierCurveTo(8, -16, 12, -20, 13, -22);
+          sg.closePath(); sg.fill();
+          sg.restore();
+
+          // little cat keeping her company
+          var tail = Math.sin(t * 1.8) * 5;
+          oval(sg, -38, -9, 9, 10);
+          oval(sg, -35, -23, 7.5, 6.8);
+          sg.beginPath();
+          sg.moveTo(-42, -26); sg.lineTo(-41, -35); sg.lineTo(-36, -29);
+          sg.moveTo(-34, -29); sg.lineTo(-29, -34); sg.lineTo(-28, -25);
+          sg.fill();
+          sg.lineWidth = 3.4; sg.beginPath();
+          sg.moveTo(-44, -3); sg.bezierCurveTo(-57, -2, -57, -16, -52 + tail * 0.4, -23 + tail);
+          sg.stroke();
+        }
+
+        function drawGirl(now) {
+          var p = girlSpot(), s = p.s;
+          var dt = Math.min(0.05, (now - lastNow) / 1000 || 0.016); lastNow = now;
+          var want = state === "loop" && curTs > 6 ? 1 : 0;
+          mood += (want - mood) * Math.min(1, dt * 0.9);
+          paintSilhouette(now, s);
+          var dx = p.x - 60 * s, dy = p.y - 92 * s, dw = 120 * s, dh = 100 * s;
+
+          // reflection on the ice
+          ctx.save();
+          ctx.globalAlpha = 0.22;
+          ctx.translate(0, p.y * 2 + 12 * s); ctx.scale(1, -1);
+          ctx.drawImage(sil, dx, dy, dw, dh);
+          ctx.restore();
+
+          // snowy bank
+          ctx.save();
+          var bank = ctx.createLinearGradient(0, p.y - 4, 0, p.y + 22 * s);
+          bank.addColorStop(0, "#b9d6f2"); bank.addColorStop(0.35, "#4f749f"); bank.addColorStop(1, "#132b4e");
+          ctx.fillStyle = bank;
+          ctx.beginPath();
+          ctx.moveTo(0, p.y - 6 * s);
+          ctx.bezierCurveTo(p.x - 40 * s, p.y - 1, p.x + 20 * s, p.y - 4, p.x + 46 * s, p.y + 1);
+          ctx.bezierCurveTo(p.x + 42 * s, p.y + 13 * s, p.x - 10 * s, p.y + 15 * s, 0, p.y + 22 * s);
+          ctx.closePath(); ctx.fill();
+
+          // her shadow figure, with a soft rim of light
+          ctx.shadowColor = mood > 0.5 ? "rgba(255,170,205,0.95)" : "rgba(150,210,255,0.95)";
+          ctx.shadowBlur = 14 * DPR;
+          ctx.drawImage(sil, dx, dy, dw, dh);
+          ctx.drawImage(sil, dx, dy, dw, dh);
+          ctx.shadowBlur = 0;
+
+          // pink bow and headphone, following the head
+          ctx.translate(p.x - 2 * s, p.y - 47 * s);
+          ctx.rotate(0.34 * (1 - mood) - 0.08 * mood + Math.sin(reduced ? 0 : now * 0.0015) * 0.06 * mood);
+          ctx.scale(s, s);
+          ctx.strokeStyle = "#ff9ec4"; ctx.fillStyle = "#ff9ec4"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.arc(1, -17, 13.4, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke();
+          oval(ctx, -1, -15, 3.2, 4.4);
+          ctx.beginPath();
+          ctx.moveTo(-6, -28); ctx.lineTo(-13, -33); ctx.lineTo(-12, -24); ctx.closePath();
+          ctx.moveTo(-6, -28); ctx.lineTo(0, -35); ctx.lineTo(1, -26); ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        /* ---------- notes, hearts, petals while the song plays ---------- */
+        function listening(now) {
+          var on = state === "loop" && holdT >= 0;
+          var p = girlSpot();
+          if (on && !reduced && now > nextFloat) {
+            nextFloat = now + 420;
+            var kind = Math.random();
+            if (kind < 0.55) {
+              floaters.push({ t0: now, life: 5, x: p.x + rand(-4, 18) * p.s, y: p.y - 66 * p.s,
+                vx: rand(6, 26), vy: rand(-34, -18), ch: Math.random() < 0.5 ? "\u266A" : "\u266B",
+                color: "#cfeaff", size: rand(15, 23) });
+            } else if (kind < 0.75) {
+              floaters.push({ t0: now, life: 6, x: centerX + rand(-40, 40), y: centerY - 6,
+                vx: rand(-10, 10), vy: rand(-42, -24), ch: "\u2665", color: "#ff9ec4", size: rand(11, 20) });
+            } else {
+              floaters.push({ t0: now, life: 9, x: rand(0, W), y: H * 0.25,
+                vx: rand(-14, 14), vy: rand(34, 56), ch: "\u2740", color: "#ffc4dc", size: rand(11, 18) });
+            }
+          }
+          ctx.save();
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          floaters = floaters.filter(function (f) { return now - f.t0 < f.life * 1000; });
+          floaters.forEach(function (f) {
+            var a = (now - f.t0) / 1000;
+            ctx.globalAlpha = Math.max(0, Math.min(1, a * 2, (f.life - a) / 1.5));
+            ctx.fillStyle = ctx.shadowColor = f.color; ctx.shadowBlur = 8;
+            ctx.font = f.size + "px serif";
+            ctx.fillText(f.ch, f.x + f.vx * a + Math.sin(a * 2 + f.size) * 7, f.y + f.vy * a);
+          });
+          // a shooting star now and then
+          if (on && !reduced) {
+            var c = holdT % 11;
+            if (c > 4 && c < 5.2) {
+              var q = (c - 4) / 1.2, x = W * (0.9 - q * 0.55), y = H * (0.05 + q * 0.2);
+              var tr = ctx.createLinearGradient(x, y, x + 70, y - 26);
+              tr.addColorStop(0, "rgba(255,255,255," + (1 - q) + ")"); tr.addColorStop(1, "rgba(255,255,255,0)");
+              ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.strokeStyle = tr; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 70, y - 26); ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          var per = HOLD / LINES.length;
+          var idx = on && holdT % per < per - 1.2 ? Math.floor(holdT / per) : -1;
+          if (idx !== shownLine) {
+            shownLine = idx;
+            if (idx >= 0) whisper.textContent = LINES[idx];
+            whisper.classList.toggle("show", idx >= 0);
+          }
+          // the song swells a little while she listens
+          if (on !== wasListening) { wasListening = on; if (musicWanted && bgm) fadeMusicTo(on ? 0.6 : MUSIC_LEVEL, 2500); }
+        }
+        var wasListening = false;
 
         /* ---------- frame ---------- */
         function frame(now) {
@@ -834,13 +1038,16 @@
               pulses = [];
             }
           } else if (state === "loop") {
-            var t = (now - loopStart) % LOOP;
-            if (now - loopStart >= LOOP * (loopsDone + 1)) {
+            var el = Math.max(0, now - loopStart);
+            var raw = (el % CYCLE) / 1000;
+            holdT = raw >= HOLD_AT && raw < HOLD_AT + HOLD ? raw - HOLD_AT : -1;
+            curTs = raw < HOLD_AT ? raw : holdT >= 0 ? HOLD_AT : raw - HOLD;
+            if (el >= CYCLE * (loopsDone + 1)) {
               loopsDone++;
               firedBeats = [false, false, false];
               if (loopsDone >= 1) dedication.classList.add("show");
             }
-            var ts = t / 1000;
+            var ts = curTs;
 
             // heartbeats → pulses
             for (var b = 0; b < 3; b++) {
@@ -894,7 +1101,7 @@
 
           // field flowers
           if (state === "loop") {
-            var tsNow = ((now - loopStart) % LOOP) / 1000;
+            var tsNow = curTs;
             for (var i = 0; i < fieldFlowers.length; i++) {
               var f = fieldFlowers[i];
               var fo = ease(seg(tsNow, 5.0 + f.delay, 5.9 + f.delay)) * fieldAlpha;
@@ -930,7 +1137,7 @@
             var allDead = true;
             for (var si = 0; si < shards.length; si++) {
               var sh = shards[si];
-              var age = state === "loop" ? (((now - loopStart) % LOOP) / 1000 - 1.05) : (now - crackStart) / 1000;
+              var age = state === "loop" ? (curTs - 1.05) : (now - crackStart) / 1000;
               if (age < 0) { allDead = false; continue; }
               if (age > sh.life) continue;
               allDead = false;
@@ -951,7 +1158,7 @@
 
           // motes: flowers dissolving into light, swirling back to the crystal
           if (motes.length && state === "loop") {
-            var tm = ((now - loopStart) % LOOP) / 1000;
+            var tm = curTs;
             var conv = ease(seg(tm, 15.0, 16.25));
             for (var mi = 0; mi < motes.length; mi++) {
               var mo = motes[mi];
@@ -975,6 +1182,9 @@
               ctx.restore();
             }
           }
+
+          drawGirl(now);
+          listening(now);
 
           // crystal (drawn last, above the lake)
           if (crystalA > 0.01) {
