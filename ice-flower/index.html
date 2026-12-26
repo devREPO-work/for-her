@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Ice Flower</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      button, [role="button"] { min-height: 2.75rem; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: #04060f;
+        color: #eaf6ff;
+        font-family: "Jost", system-ui, sans-serif;
+        overflow: hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+
+      #scene {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: manipulation;
+      }
+
+      /* ---------- Landing overlay ---------- */
+      #landing {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        text-align: center;
+        padding: 24px 24px calc(11vh + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        cursor: pointer;
+        transition: opacity 1.1s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #landing.gone { opacity: 0; pointer-events: none; }
+
+      #landing .line {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-style: italic;
+        font-weight: 500;
+        font-size: clamp(1.45rem, 5.4vw, 2.3rem);
+        line-height: 1.35;
+        color: #eaf6ff;
+        text-shadow: 0 2px 24px rgba(120, 200, 255, 0.45), 0 1px 3px rgba(0,0,0,.6);
+        margin: 0 0 30px;
+        max-width: 34ch;
+        animation: breathe 4.5s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        0%, 100% { opacity: 0.82; }
+        50% { opacity: 1; }
+      }
+
+      #tapBtn {
+        appearance: none;
+        border: 1px solid rgba(168, 230, 255, 0.55);
+        background: rgba(10, 26, 48, 0.42);
+        backdrop-filter: blur(6px);
+        color: #dff3ff;
+        font-family: "Jost", system-ui, sans-serif;
+        font-weight: 300;
+        font-size: 0.95rem;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        padding: 14px 30px 14px calc(30px + 0.32em);
+        border-radius: 999px;
+        cursor: pointer;
+        box-shadow: 0 0 0 rgba(140, 210, 255, 0);
+        animation: ringpulse 2.6s ease-out infinite;
+        transition: background 0.3s ease, border-color 0.3s ease;
+      }
+      #tapBtn:hover, #tapBtn:focus-visible {
+        background: rgba(30, 60, 100, 0.55);
+        border-color: rgba(200, 240, 255, 0.9);
+        outline: none;
+      }
+      @keyframes ringpulse {
+        0% { box-shadow: 0 0 0 0 rgba(140, 210, 255, 0.35); }
+        70% { box-shadow: 0 0 0 18px rgba(140, 210, 255, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(140, 210, 255, 0); }
+      }
+
+      /* ---------- Dedication ---------- */
+      #dedication {
+        position: fixed;
+        left: 0; right: 0;
+        bottom: calc(26px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        padding: 0 24px;
+        text-align: center;
+        opacity: 0;
+        transform: translateY(10px);
+        transition: opacity 2.2s ease, transform 2.2s ease;
+        pointer-events: none;
+      }
+      #dedication.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+      #dedication p {
+        margin: 0;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: clamp(1.35rem, 5vw, 2rem);
+        font-weight: 500;
+        line-height: 1.4;
+        color: #fdf6ec;
+        text-shadow: 0 0 22px rgba(255, 170, 90, 0.5), 0 2px 10px rgba(0,0,0,.65);
+        max-width: 40ch;
+      }
+      #dedication p .name { color: #ffd9a3; font-style: italic; }
+      #againBtn {
+        appearance: none;
+        border: 1px solid rgba(255, 217, 163, 0.4);
+        background: rgba(20, 16, 10, 0.35);
+        backdrop-filter: blur(6px);
+        color: rgba(255, 233, 205, 0.9);
+        font-family: "Jost", system-ui, sans-serif;
+        font-weight: 300;
+        font-size: 0.78rem;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        padding: 11px 22px 11px calc(22px + 0.28em);
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.3s ease, border-color 0.3s ease;
+      }
+      #againBtn:hover, #againBtn:focus-visible {
+        background: rgba(60, 40, 18, 0.5);
+        border-color: rgba(255, 217, 163, 0.8);
+        outline: none;
+      }
+
+      /* ---------- Music toggle ---------- */
+      #musicBtn {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        width: 46px;
+        height: 46px;
+        min-height: 46px;
+        border-radius: 50%;
+        border: 1px solid rgba(168, 230, 255, 0.4);
+        background: rgba(10, 26, 48, 0.45);
+        backdrop-filter: blur(6px);
+        color: #dff3ff;
+        cursor: pointer;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: background 0.3s ease, border-color 0.3s ease, opacity 0.6s ease;
+        opacity: 0;
+        z-index: 5;
+      }
+      #musicBtn.show { display: flex; opacity: 1; }
+      #musicBtn:hover, #musicBtn:focus-visible {
+        background: rgba(30, 60, 100, 0.55);
+        border-color: rgba(200, 240, 255, 0.85);
+        outline: none;
+      }
+      #musicBtn svg { width: 20px; height: 20px; display: block; }
+      #musicBtn .slash { display: none; }
+      #musicBtn.off .slash { display: block; }
+      #musicBtn.off { color: rgba(190, 215, 235, 0.55); }
+
+      @media (prefers-reduced-motion: reduce) {
+        #landing .line, #tapBtn { animation: none; }
+        #landing, #dedication { transition-duration: 0.2s; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="A crystal resting on a frozen lake at night, waiting to bloom into an ice flower"></canvas>
+
+    <div id="landing" role="button" tabindex="0" aria-label="Tap to break the ice">
+      <p class="line">I heard someone&rsquo;s mood was off&hellip;<br />so I made this.</p>
+      <button id="tapBtn" type="button">Tap to break the ice</button>
+    </div>
+
+    <button id="musicBtn" type="button" aria-label="Turn music off" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l10-2v13" fill="none" />
+        <circle cx="6.5" cy="18" r="2.5" />
+        <circle cx="16.5" cy="16" r="2.5" />
+        <line class="slash" x1="3" y1="3" x2="21" y2="21" stroke-width="2" />
+      </svg>
+    </button>
+
+    <div id="dedication" aria-live="polite">
+      <p>For <span class="name">Mehzabin</span> &mdash; may your mood bloom like this flower.</p>
+      <button id="againBtn" type="button">Bloom again</button>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var canvas = document.getElementById("scene");
+        var ctx = canvas.getContext("2d");
+        var landing = document.getElementById("landing");
+        var tapBtn = document.getElementById("tapBtn");
+        var dedication = document.getElementById("dedication");
+        var againBtn = document.getElementById("againBtn");
+        var musicBtn = document.getElementById("musicBtn");
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        var W = 0, H = 0, DPR = 1;
+        var LOOP = 16400; // ms — mirrors the original's 16.4s seamless loop
+
+        /* ---------- world layout ---------- */
+        var horizonY, lakeTop, centerX, centerY;
+        var stars = [], fieldFlowers = [], snow = [], cracks = [], shards = [], motes = [];
+        var cabin = { x: 0, y: 0, w: 0, h: 0 };
+
+        function rand(a, b) { return a + Math.random() * (b - a); }
+        function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+        function ease(t) { return t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3); }
+        function easeOut(t) { return 1 - Math.pow(1 - clamp(t, 0, 1), 2); }
+        function seg(t, a, b) { return clamp((t - a) / (b - a), 0, 1); }
+
+        function buildWorld() {
+          horizonY = H * 0.52;
+          lakeTop = horizonY;
+          centerX = W * 0.5;
+          centerY = H * 0.66;
+
+          stars = [];
+          for (var i = 0; i < 130; i++) {
+            stars.push({ x: Math.random() * W, y: Math.random() * horizonY * 0.92, r: rand(0.5, 1.6), p: rand(0, Math.PI * 2), s: rand(0.4, 1.4) });
+          }
+
+          fieldFlowers = [];
+          var n = W < 600 ? 110 : 170;
+          for (var j = 0; j < n; j++) {
+            var fy = lakeTop + Math.pow(Math.random(), 1.35) * (H - lakeTop - 14) + 8;
+            var depth = (fy - lakeTop) / (H - lakeTop); // 0 far → 1 near
+            var fx = Math.random() * W;
+            if (Math.hypot(fx - centerX, (fy - centerY) * 1.6) < 60 + depth * 30) { fx = (fx + W * 0.3) % W; }
+            var dist = Math.hypot(fx - centerX, (fy - centerY) * 1.7);
+            fieldFlowers.push({
+              x: fx, y: fy, depth: depth,
+              scale: 4.5 + depth * depth * 21,
+              delay: clamp(dist / (W * 0.75), 0, 1) * 2.4, // bloom ripples outward
+              rot: rand(0, Math.PI * 2),
+              warm: Math.random() < 0.3
+            });
+          }
+          fieldFlowers.sort(function (a, b) { return a.y - b.y; });
+
+          snow = [];
+          for (var k = 0; k < 70; k++) {
+            snow.push({ x: Math.random() * W, y: Math.random() * H, r: rand(0.7, 2.1), v: rand(6, 18), drift: rand(0, Math.PI * 2) });
+          }
+
+          var cw = clamp(W * 0.13, 54, 120);
+          cabin = { w: cw, h: cw * 0.62, x: W * 0.80 - cw / 2, y: horizonY - cw * 0.62 + 4 };
+          if (W < 520) { cabin.x = W * 0.76 - cw / 2; }
+        }
+
+        function resize() {
+          DPR = Math.min(window.devicePixelRatio || 1, 2);
+          W = window.innerWidth; H = window.innerHeight;
+          canvas.width = Math.round(W * DPR);
+          canvas.height = Math.round(H * DPR);
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          buildWorld();
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        /* ---------- drawing helpers ---------- */
+        function skyAndLake(now) {
+          var sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+          sky.addColorStop(0, "#02030a");
+          sky.addColorStop(0.55, "#071228");
+          sky.addColorStop(1, "#0d2242");
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, W, horizonY + 1);
+
+          // stars
+          for (var i = 0; i < stars.length; i++) {
+            var st = stars[i];
+            var tw = reduced ? 0.8 : 0.55 + 0.45 * Math.sin(now * 0.001 * st.s + st.p);
+            ctx.globalAlpha = tw * (1 - st.y / (horizonY * 1.15));
+            ctx.fillStyle = "#d9efff";
+            ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // moon glow, upper left
+          var mg = ctx.createRadialGradient(W * 0.16, H * 0.13, 2, W * 0.16, H * 0.13, 90);
+          mg.addColorStop(0, "rgba(230,244,255,0.85)");
+          mg.addColorStop(0.18, "rgba(190,220,255,0.28)");
+          mg.addColorStop(1, "rgba(190,220,255,0)");
+          ctx.fillStyle = mg;
+          ctx.fillRect(W * 0.16 - 95, H * 0.13 - 95, 190, 190);
+          ctx.fillStyle = "#eef7ff";
+          ctx.beginPath(); ctx.arc(W * 0.16, H * 0.13, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(190,215,240,0.5)";
+          ctx.beginPath(); ctx.arc(W * 0.16 - 4, H * 0.13 - 3, 2.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(W * 0.16 + 5, H * 0.13 + 5, 1.8, 0, Math.PI * 2); ctx.fill();
+
+          // distant shore / mountains
+          ctx.fillStyle = "#081426";
+          ctx.beginPath();
+          ctx.moveTo(0, horizonY);
+          var peaks = 7;
+          for (var p = 0; p <= peaks; p++) {
+            var px = (W / peaks) * p;
+            var py = horizonY - ((p % 2 === 0) ? H * 0.055 : H * 0.028) - (p * 37 % 13);
+            ctx.lineTo(px, py);
+          }
+          ctx.lineTo(W, horizonY);
+          ctx.closePath(); ctx.fill();
+          // snow line shimmer on shore
+          ctx.fillStyle = "rgba(150,200,240,0.10)";
+          ctx.fillRect(0, horizonY - 2, W, 2);
+
+          // lake ice
+          var lake = ctx.createLinearGradient(0, lakeTop, 0, H);
+          lake.addColorStop(0, "#0a1c38");
+          lake.addColorStop(0.35, "#0d2a52");
+          lake.addColorStop(1, "#123a6b");
+          ctx.fillStyle = lake;
+          ctx.fillRect(0, lakeTop, W, H - lakeTop);
+
+          // ice sheen streaks
+          ctx.strokeStyle = "rgba(170,220,255,0.06)";
+          ctx.lineWidth = 1;
+          for (var s = 0; s < 9; s++) {
+            var sy = lakeTop + ((s * 53 + 29) % Math.max(60, (H - lakeTop)));
+            ctx.beginPath();
+            ctx.moveTo((s * 197) % W, sy);
+            ctx.lineTo(((s * 197) % W) + 90 + s * 22, sy);
+            ctx.stroke();
+          }
+          // moon reflection: broken shimmer dashes on the ice
+          var mx = W * 0.16;
+          var rows = 16;
+          for (var ri = 0; ri < rows; ri++) {
+            var ry = lakeTop + 6 + ri * ((H - lakeTop) * 0.62) / rows;
+            var spread = 10 + ri * 3.2;
+            var wob = reduced ? 0 : Math.sin(now * 0.0011 + ri * 1.37) * 5;
+            var dashW = spread * (0.55 + 0.45 * Math.abs(Math.sin(ri * 2.39)));
+            ctx.fillStyle = "rgba(205,235,255," + (0.13 * (1 - ri / rows) + 0.02) + ")";
+            ctx.fillRect(mx - dashW / 2 + wob, ry, dashW, 1.6);
+          }
+        }
+
+        function aurora(now, intensity) {
+          if (intensity <= 0.01) return;
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          var bands = [
+            { hue: "rgba(64,255,178,", yBase: 0.10, amp: 26, len: 0.006, sp: 0.00022, alpha: 0.24 },
+            { hue: "rgba(80,200,255,", yBase: 0.17, amp: 34, len: 0.004, sp: 0.00016, alpha: 0.18 },
+            { hue: "rgba(170,110,255,", yBase: 0.05, amp: 20, len: 0.008, sp: 0.00028, alpha: 0.13 }
+          ];
+          for (var b = 0; b < bands.length; b++) {
+            var bd = bands[b];
+            ctx.beginPath();
+            var topY = H * bd.yBase;
+            for (var x = 0; x <= W; x += 14) {
+              var wob = Math.sin(x * bd.len + now * bd.sp * 10) * bd.amp + Math.sin(x * bd.len * 2.7 + now * bd.sp * 17) * bd.amp * 0.35;
+              if (x === 0) ctx.moveTo(x, topY + wob); else ctx.lineTo(x, topY + wob);
+            }
+            for (var x2 = W; x2 >= 0; x2 -= 14) {
+              var wob2 = Math.sin(x2 * bd.len + now * bd.sp * 10) * bd.amp + Math.sin(x2 * bd.len * 2.7 + now * bd.sp * 17) * bd.amp * 0.35;
+              ctx.lineTo(x2, topY + wob2 + H * 0.16);
+            }
+            ctx.closePath();
+            var g = ctx.createLinearGradient(0, topY - 30, 0, topY + H * 0.2);
+            g.addColorStop(0, bd.hue + "0)");
+            g.addColorStop(0.45, bd.hue + (bd.alpha * intensity) + ")");
+            g.addColorStop(1, bd.hue + "0)");
+            ctx.fillStyle = g;
+            ctx.fill();
+            // vertical rays
+            ctx.globalAlpha = 0.05 * intensity;
+            ctx.fillStyle = bd.hue + "0.6)";
+            for (var r = 0; r < 14; r++) {
+              var rx = ((r * 173 + b * 61) % W);
+              var sway = Math.sin(now * 0.0004 + r * 1.7 + b) * 16;
+              ctx.fillRect(rx + sway, topY + 6, 3, H * (0.10 + (r % 4) * 0.02));
+            }
+            ctx.globalAlpha = 1;
+          }
+          ctx.restore();
+        }
+
+        function drawCabin(glow) {
+          var c = cabin;
+          ctx.save();
+          // warm light spill on snow when lit
+          if (glow > 0.02) {
+            var spill = ctx.createRadialGradient(c.x + c.w / 2, c.y + c.h, 4, c.x + c.w / 2, c.y + c.h, c.w * 1.5);
+            spill.addColorStop(0, "rgba(255,176,92," + (0.30 * glow) + ")");
+            spill.addColorStop(1, "rgba(255,176,92,0)");
+            ctx.fillStyle = spill;
+            ctx.fillRect(c.x - c.w, c.y, c.w * 3, c.h * 2.4);
+          }
+          ctx.fillStyle = "#050b16";
+          ctx.fillRect(c.x, c.y + c.h * 0.28, c.w, c.h * 0.72);
+          // roof
+          ctx.beginPath();
+          ctx.moveTo(c.x - c.w * 0.1, c.y + c.h * 0.3);
+          ctx.lineTo(c.x + c.w * 0.5, c.y - c.h * 0.12);
+          ctx.lineTo(c.x + c.w * 1.1, c.y + c.h * 0.3);
+          ctx.closePath();
+          ctx.fillStyle = "#0a1626";
+          ctx.fill();
+          ctx.fillStyle = "rgba(200,230,255,0.35)";
+          ctx.beginPath();
+          ctx.moveTo(c.x - c.w * 0.1, c.y + c.h * 0.3);
+          ctx.lineTo(c.x + c.w * 0.5, c.y - c.h * 0.12);
+          ctx.lineTo(c.x + c.w * 1.1, c.y + c.h * 0.3);
+          ctx.lineTo(c.x + c.w * 0.94, c.y + c.h * 0.3);
+          ctx.lineTo(c.x + c.w * 0.5, c.y - c.h * 0.02);
+          ctx.lineTo(c.x + c.w * 0.06, c.y + c.h * 0.3);
+          ctx.closePath(); ctx.fill();
+          // window
+          var wx = c.x + c.w * 0.36, wy = c.y + c.h * 0.48, ww = c.w * 0.28, wh = c.h * 0.3;
+          if (glow > 0.02) {
+            var wg = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 1, wx + ww / 2, wy + wh / 2, ww * 1.6);
+            wg.addColorStop(0, "rgba(255,196,110," + (0.85 * glow) + ")");
+            wg.addColorStop(1, "rgba(255,150,60,0)");
+            ctx.fillStyle = wg;
+            ctx.fillRect(wx - ww, wy - wh, ww * 3, wh * 3);
+          }
+          ctx.fillStyle = glow > 0.02 ? "rgba(255,205,130," + (0.35 + 0.65 * glow) + ")" : "#0d1c30";
+          ctx.fillRect(wx, wy, ww, wh);
+          ctx.strokeStyle = "rgba(3,6,12,0.9)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+          ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2);
+          ctx.stroke();
+          // chimney smoke, faint
+          ctx.fillStyle = "rgba(200,220,240,0.10)";
+          ctx.fillRect(c.x + c.w * 0.68, c.y - c.h * 0.2, c.w * 0.09, c.h * 0.16);
+          ctx.restore();
+        }
+
+        function petalPath(len, wid) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(wid, -len * 0.3, wid * 0.72, -len * 0.78, 0, -len);
+          ctx.bezierCurveTo(-wid * 0.72, -len * 0.78, -wid, -len * 0.3, 0, 0);
+          ctx.closePath();
+        }
+
+        function drawFlower(x, y, scale, open, rot, warmCore, alpha) {
+          if (open <= 0.001 || alpha <= 0.001) return;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(1, 0.42); // lie flat on the ice — perspective squash
+          ctx.rotate(rot);
+          ctx.globalAlpha = alpha;
+
+          // glow pooled on the ice
+          var pool = ctx.createRadialGradient(0, 0, 1, 0, 0, scale * 3.4);
+          pool.addColorStop(0, "rgba(150,215,255," + (0.32 * open) + ")");
+          pool.addColorStop(1, "rgba(150,215,255,0)");
+          ctx.fillStyle = pool;
+          ctx.beginPath(); ctx.arc(0, 0, scale * 3.4, 0, Math.PI * 2); ctx.fill();
+
+          // icy heart glow — keeps even the smallest bloom readable as a flower
+          var iceHeart = ctx.createRadialGradient(0, 0, 0.5, 0, 0, scale * 1.05);
+          iceHeart.addColorStop(0, "rgba(235,250,255," + (0.55 * open) + ")");
+          iceHeart.addColorStop(1, "rgba(160,220,255,0)");
+          ctx.fillStyle = iceHeart;
+          ctx.beginPath(); ctx.arc(0, 0, scale * 1.05, 0, Math.PI * 2); ctx.fill();
+
+          var layers = [
+            { count: 9, len: 3.1, wid: 1.05, tilt: 1.0, a: 0.52 },
+            { count: 7, len: 2.2, wid: 0.85, tilt: 0.62, a: 0.66 },
+            { count: 6, len: 1.35, wid: 0.6, tilt: 0.3, a: 0.82 }
+          ];
+          for (var L = 0; L < layers.length; L++) {
+            var lay = layers[L];
+            for (var i = 0; i < lay.count; i++) {
+              ctx.save();
+              ctx.rotate((Math.PI * 2 / lay.count) * i + L * 0.35);
+              ctx.rotate(0); // keep flat
+              ctx.transform(1, 0, 0, 1, 0, 0);
+              // petal opens outward: scale its length by open * tilt spread
+              ctx.scale(1, 1);
+              ctx.rotate(0);
+              ctx.save();
+              ctx.scale(open * (0.55 + 0.45 * lay.tilt), open);
+              petalPath(scale * lay.len, scale * lay.wid);
+              var pg = ctx.createLinearGradient(0, 0, 0, -scale * lay.len);
+              pg.addColorStop(0, "rgba(190,235,255," + lay.a + ")");
+              pg.addColorStop(0.6, "rgba(140,205,250," + (lay.a * 0.75) + ")");
+              pg.addColorStop(1, "rgba(230,250,255," + (lay.a * 0.95) + ")");
+              ctx.fillStyle = pg;
+              ctx.fill();
+              ctx.strokeStyle = "rgba(235,252,255,0.55)";
+              ctx.lineWidth = Math.max(0.6, scale * 0.045);
+              ctx.stroke();
+              // centre vein
+              ctx.beginPath();
+              ctx.moveTo(0, -scale * 0.15);
+              ctx.lineTo(0, -scale * lay.len * 0.88);
+              ctx.strokeStyle = "rgba(255,255,255,0.28)";
+              ctx.stroke();
+              ctx.restore();
+              ctx.restore();
+            }
+          }
+
+          // warm heart
+          if (warmCore > 0.01) {
+            var heart = ctx.createRadialGradient(0, 0, 0.5, 0, 0, scale * 1.25);
+            heart.addColorStop(0, "rgba(255,236,200," + (0.95 * warmCore) + ")");
+            heart.addColorStop(0.35, "rgba(255,178,92," + (0.75 * warmCore) + ")");
+            heart.addColorStop(1, "rgba(255,140,60,0)");
+            ctx.fillStyle = heart;
+            ctx.beginPath(); ctx.arc(0, 0, scale * 1.25, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,244,220," + (0.95 * warmCore) + ")";
+            ctx.beginPath(); ctx.arc(0, 0, scale * 0.30, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function drawCrystal(x, y, size, rot, alpha, glowPulse) {
+          if (alpha <= 0.001) return;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.globalAlpha = alpha;
+          var glow = ctx.createRadialGradient(0, 0, 1, 0, 0, size * 3.2);
+          glow.addColorStop(0, "rgba(160,225,255," + (0.5 + 0.18 * glowPulse) + ")");
+          glow.addColorStop(1, "rgba(160,225,255,0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(0, 0, size * 3.2, 0, Math.PI * 2); ctx.fill();
+
+          // facets
+          var top = -size * 1.25, mid = -size * 0.25, bot = size * 1.35, hw = size * 0.72;
+          var faces = [
+            { pts: [[0, top], [-hw, mid], [0, mid]], fill: "rgba(205,240,255,0.95)" },
+            { pts: [[0, top], [0, mid], [hw, mid]], fill: "rgba(150,210,250,0.9)" },
+            { pts: [[-hw, mid], [0, bot], [0, mid]], fill: "rgba(120,190,245,0.9)" },
+            { pts: [[0, mid], [0, bot], [hw, mid]], fill: "rgba(90,160,230,0.92)" }
+          ];
+          for (var i = 0; i < faces.length; i++) {
+            ctx.beginPath();
+            var pts = faces[i].pts;
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            ctx.lineTo(pts[1][0], pts[1][1]);
+            ctx.lineTo(pts[2][0], pts[2][1]);
+            ctx.closePath();
+            ctx.fillStyle = faces[i].fill;
+            ctx.fill();
+          }
+          ctx.strokeStyle = "rgba(240,252,255,0.85)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, top); ctx.lineTo(hw, mid); ctx.lineTo(0, bot); ctx.lineTo(-hw, mid); ctx.closePath();
+          ctx.stroke();
+          // sparkle
+          ctx.strokeStyle = "rgba(255,255,255,0.9)";
+          ctx.lineWidth = 1;
+          var sx = -hw * 0.3, sy = -size * 0.7, sr = size * 0.22 * (0.7 + 0.3 * glowPulse);
+          ctx.beginPath();
+          ctx.moveTo(sx - sr, sy); ctx.lineTo(sx + sr, sy);
+          ctx.moveTo(sx, sy - sr); ctx.lineTo(sx, sy + sr);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawCracks(progress) {
+          if (!cracks.length || progress <= 0) return;
+          ctx.save();
+          ctx.strokeStyle = "rgba(215,245,255,0.85)";
+          ctx.lineWidth = 1.4;
+          ctx.shadowColor = "rgba(160,220,255,0.8)";
+          ctx.shadowBlur = 6;
+          for (var i = 0; i < cracks.length; i++) {
+            var pts = cracks[i];
+            var total = pts.length - 1;
+            var upto = Math.max(1, Math.floor(total * progress) + 1);
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            for (var j = 1; j < upto && j < pts.length; j++) ctx.lineTo(pts[j][0], pts[j][1]);
+            ctx.globalAlpha = 0.55 + 0.45 * (i % 3) / 2;
+            ctx.stroke();
+          }
+          ctx.restore();
+          ctx.globalAlpha = 1;
+        }
+
+        function makeCracks() {
+          cracks = [];
+          var arms = 9;
+          for (var a = 0; a < arms; a++) {
+            var ang = (Math.PI * 2 / arms) * a + rand(-0.25, 0.25);
+            var pts = [[centerX, centerY]];
+            var cx = centerX, cy = centerY;
+            var steps = 7 + Math.floor(rand(0, 4));
+            var len = rand(W * 0.05, W * 0.1);
+            for (var s = 0; s < steps; s++) {
+              ang += rand(-0.35, 0.35);
+              cx += Math.cos(ang) * len;
+              cy += Math.sin(ang) * len * 0.45;
+              pts.push([cx, cy]);
+              len *= 0.82;
+            }
+            cracks.push(pts);
+            // one branch per arm
+            if (pts.length > 3) {
+              var bp = pts[2], bang = ang + rand(0.6, 1.1) * (Math.random() < 0.5 ? 1 : -1);
+              var bpts = [[bp[0], bp[1]]];
+              var bx = bp[0], by = bp[1], bl = len * 1.6;
+              for (var bs = 0; bs < 4; bs++) {
+                bang += rand(-0.3, 0.3);
+                bx += Math.cos(bang) * bl; by += Math.sin(bang) * bl * 0.45;
+                bpts.push([bx, by]); bl *= 0.8;
+              }
+              cracks.push(bpts);
+            }
+          }
+        }
+
+        /* ---------- state ---------- */
+        var state = "idle"; // idle → crack → loop
+        var crackStart = 0, loopStart = 0, loopsDone = 0;
+        var pulses = []; // {t0}
+        var heartbeatAt = [5000, 8000, 11000];
+        var firedBeats = [false, false, false];
+        var idleStart = performance.now();
+
+        function spawnShards() {
+          shards = [];
+          for (var i = 0; i < 26; i++) {
+            var ang = rand(0, Math.PI * 2);
+            shards.push({
+              x: centerX, y: centerY,
+              vx: Math.cos(ang) * rand(30, 190),
+              vy: Math.sin(ang) * rand(20, 90) - 60,
+              size: rand(2.5, 7),
+              rot: rand(0, Math.PI * 2), vr: rand(-3, 3),
+              life: rand(0.7, 1.3)
+            });
+          }
+        }
+
+        function spawnMotes() {
+          motes = [];
+          for (var i = 0; i < 130; i++) {
+            var f = fieldFlowers[i % fieldFlowers.length];
+            motes.push({
+              x: f.x + rand(-6, 6), y: f.y + rand(-3, 3),
+              vx: rand(-8, 8), vy: rand(-34, -14),
+              r: rand(0.8, 2.4),
+              warm: Math.random() < 0.35,
+              off: rand(0, Math.PI * 2)
+            });
+          }
+          // plus motes from the central flower
+          for (var j = 0; j < 50; j++) {
+            motes.push({
+              x: centerX + rand(-26, 26), y: centerY + rand(-8, 8),
+              vx: rand(-10, 10), vy: rand(-40, -18),
+              r: rand(1, 2.8), warm: true, off: rand(0, Math.PI * 2)
+            });
+          }
+        }
+
+        /* ---------- music: Sia "Snowman" piano instrumental (bgm.mp3, supplied at deploy) ----------
+           Silent on the landing page. Starts only at the ice-break, fading in
+           gently to a soft level, looping under the animation. If bgm.mp3 is
+           absent the page simply stays silent — no errors, no toggle. */
+        var MUSIC_LEVEL = 0.32;
+        var bgm = null, musicWanted = true, musicStarted = false, fadeTimer = null;
+
+        function fadeMusicTo(target, ms) {
+          if (!bgm) return;
+          if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+          var from = bgm.volume, start = performance.now();
+          fadeTimer = setInterval(function () {
+            var p = clamp((performance.now() - start) / ms, 0, 1);
+            try { bgm.volume = from + (target - from) * p; } catch (e) { /* ignore */ }
+            if (p >= 1) { clearInterval(fadeTimer); fadeTimer = null; }
+          }, 50);
+        }
+
+        function startMusic() {
+          if (musicStarted) return;
+          musicStarted = true;
+          // The toggle appears with the ice-break, as the music starts.
+          musicBtn.classList.add("show");
+          // Pre-check with fetch: a missing bgm.mp3 then never reaches the
+          // audio element, so the page stays silent with a clean console.
+          if (window.fetch) {
+            fetch("bgm.mp3", { method: "HEAD" }).then(function (res) {
+              if (res && res.ok) { beginAudio(); }
+              else { musicStarted = false; }
+            }).catch(function () { musicStarted = false; });
+          } else {
+            beginAudio();
+          }
+        }
+
+        function beginAudio() {
+          try {
+            bgm = new Audio();
+            bgm.src = "bgm.mp3";
+            bgm.loop = true;
+            bgm.preload = "auto";
+            bgm.volume = 0;
+            var failed = function () {
+              // File missing or undecodable — stay silent; the toggle stays
+              // visible and tapping it retries once the file is in place.
+              musicStarted = false;
+              try { bgm.pause(); } catch (e) { /* ignore */ }
+              bgm = null;
+            };
+            bgm.addEventListener("error", failed);
+            var pr = bgm.play();
+            if (pr && typeof pr.catch === "function") {
+              pr.then(function () {
+                if (!bgm) return;
+                musicBtn.classList.add("show");
+                if (musicWanted) fadeMusicTo(MUSIC_LEVEL, 3500);
+              }).catch(failed);
+            } else {
+              musicBtn.classList.add("show");
+              if (musicWanted) fadeMusicTo(MUSIC_LEVEL, 3500);
+            }
+          } catch (e) {
+            musicStarted = false;
+            bgm = null;
+          }
+        }
+
+        musicBtn.addEventListener("click", function () {
+          musicWanted = !musicWanted;
+          musicBtn.classList.toggle("off", !musicWanted);
+          musicBtn.setAttribute("aria-pressed", musicWanted ? "true" : "false");
+          musicBtn.setAttribute("aria-label", musicWanted ? "Turn music off" : "Turn music on");
+          if (!bgm) { if (musicWanted) startMusic(); return; }
+          if (musicWanted) {
+            var pr = bgm.play();
+            if (pr && typeof pr.catch === "function") pr.catch(function () { /* stay silent */ });
+            fadeMusicTo(MUSIC_LEVEL, 1200);
+          } else {
+            fadeMusicTo(0, 900);
+            setTimeout(function () { if (!musicWanted && bgm) { try { bgm.pause(); } catch (e) { /* ignore */ } } }, 950);
+          }
+        });
+
+        function startExperience() {
+          if (state !== "idle") return;
+          makeCracks();
+          state = "crack";
+          crackStart = performance.now();
+          landing.classList.add("gone");
+          // The music begins with the ice-break itself — never on the landing.
+          if (reduced) {
+            startMusic();
+          } else {
+            setTimeout(startMusic, 450);
+          }
+          if (reduced) {
+            state = "loop";
+            loopStart = performance.now() - 12500; // jump to full bloom
+            dedication.classList.add("show");
+          }
+        }
+
+        landing.addEventListener("click", startExperience);
+        landing.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startExperience(); }
+        });
+        tapBtn.addEventListener("click", function (e) { e.stopPropagation(); startExperience(); });
+        againBtn.addEventListener("click", function () {
+          state = "loop";
+          loopStart = performance.now();
+          loopsDone = 0;
+          firedBeats = [false, false, false];
+          pulses = [];
+          makeCracks();
+        });
+
+        /* ---------- frame ---------- */
+        function frame(now) {
+          ctx.clearRect(0, 0, W, H);
+
+          var auroraI = 0, cabinGlow = 0;
+          var centralOpen = 0, centralWarm = 0, centralScale = clamp(W * 0.036, 16, 30);
+          var crystalA = 0, crystalY = centerY - H * 0.26, crystalRot = 0, crystalSize = clamp(W * 0.03, 15, 26);
+          var fieldAlpha = 1;
+
+          if (state === "idle") {
+            var bob = reduced ? 0 : Math.sin((now - idleStart) * 0.0012) * 7;
+            crystalY = centerY - H * 0.20 + bob;
+            crystalA = 1;
+            crystalRot = reduced ? 0 : Math.sin((now - idleStart) * 0.0006) * 0.08;
+            // soft glow pool beneath crystal
+            ctx.save();
+            var pool = ctx.createRadialGradient(centerX, centerY, 2, centerX, centerY, 90);
+            pool.addColorStop(0, "rgba(150,215,255,0.20)");
+            pool.addColorStop(1, "rgba(150,215,255,0)");
+            ctx.fillStyle = pool;
+            ctx.beginPath(); ctx.ellipse(centerX, centerY, 95, 30, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (state === "crack") {
+            var ct = (now - crackStart) / 900;
+            drawCracksAfter = ease(seg(ct, 0.05, 0.75));
+            crystalA = 1 - ease(seg(ct, 0.35, 0.9));
+            crystalY = centerY - H * 0.20 + ease(seg(ct, 0, 0.55)) * H * 0.20;
+            crystalSize = crystalSize * (1 - 0.25 * seg(ct, 0.4, 0.9));
+            if (ct >= 0.55 && !shards.length) spawnShards();
+            if (ct >= 1) {
+              state = "loop";
+              loopStart = now;
+              firedBeats = [false, false, false];
+              pulses = [];
+            }
+          } else if (state === "loop") {
+            var t = (now - loopStart) % LOOP;
+            if (now - loopStart >= LOOP * (loopsDone + 1)) {
+              loopsDone++;
+              firedBeats = [false, false, false];
+              if (loopsDone >= 1) dedication.classList.add("show");
+            }
+            var ts = t / 1000;
+
+            // heartbeats → pulses
+            for (var b = 0; b < 3; b++) {
+              if (ts >= heartbeatAt[b] / 1000 && !firedBeats[b]) {
+                firedBeats[b] = true;
+                pulses.push({ t0: now, big: b === 0 });
+                if (b === 2) { /* cabin beat */ }
+              }
+            }
+
+            // central flower: opens 1.2s→4.6s, dissolves 13.2s→15s
+            centralOpen = ease(seg(ts, 1.2, 4.6)) * (1 - ease(seg(ts, 13.2, 15.0)));
+            centralWarm = ease(seg(ts, 2.6, 5.2)) * (1 - ease(seg(ts, 13.0, 14.6)));
+            // heartbeat breathing on the central flower
+            var beatPulse = 0;
+            for (var pb = 0; pb < heartbeatAt.length; pb++) {
+              var dtb = ts - heartbeatAt[pb] / 1000;
+              if (dtb > 0 && dtb < 0.9) beatPulse += Math.sin(dtb / 0.9 * Math.PI) * 0.10;
+            }
+            centralScale = centralScale * (1 + beatPulse);
+
+            // aurora: in at beat 2, out during dissolve
+            auroraI = ease(seg(ts, 8.0, 10.2)) * (1 - ease(seg(ts, 13.4, 15.4)));
+            // cabin: lights at beat 3, out at reform
+            cabinGlow = ease(seg(ts, 11.0, 12.0)) * (1 - ease(seg(ts, 14.6, 15.8)));
+
+            // crystal: falls at loop start, shatters, reforms at the end
+            if (ts < 1.2) {
+              crystalA = 1;
+              crystalY = centerY - H * 0.20 + ease(seg(ts, 0, 1.0)) * H * 0.20;
+              crystalRot = Math.sin(ts * 2) * 0.05;
+              if (ts > 1.05 && !shards.length) spawnShards();
+            } else if (ts > 15.0) {
+              var rf = ease(seg(ts, 15.0, 16.3));
+              crystalA = rf;
+              crystalY = centerY - (H * 0.20) * rf + centerY * 0; // rise to hover
+              crystalY = centerY - H * 0.20 * rf;
+              crystalRot = (1 - rf) * 0.6;
+              crystalSize = crystalSize * (0.6 + 0.4 * rf);
+            }
+            if (ts > 13.2 && ts < 15.2 && !motes.length) spawnMotes();
+            if (ts <= 13.2) { motes = []; shards = shards.filter(function (s) { return now - crackStart < 1e12; }); }
+            fieldAlpha = 1 - ease(seg(ts, 13.4, 15.0));
+            drawCracksAfter = ts < 13 ? 1 - ease(seg(ts, 9, 12.5)) : 0;
+          }
+
+          skyAndLake(now);
+          aurora(now, auroraI);
+          drawCabin(cabinGlow);
+          drawCracks(state === "idle" ? 0 : (drawCracksAfter || 0));
+
+          // field flowers
+          if (state === "loop") {
+            var tsNow = ((now - loopStart) % LOOP) / 1000;
+            for (var i = 0; i < fieldFlowers.length; i++) {
+              var f = fieldFlowers[i];
+              var fo = ease(seg(tsNow, 5.0 + f.delay, 5.9 + f.delay)) * fieldAlpha;
+              if (fo > 0.01) {
+                drawFlower(f.x, f.y, f.scale, fo, f.rot, f.warm ? fo * 0.9 : fo * 0.25, 0.95);
+              }
+            }
+            // central flower
+            if (centralOpen > 0.01) {
+              drawFlower(centerX, centerY, centralScale, centralOpen, 0.2, centralWarm, 1);
+            }
+          }
+
+          // pulses (heartbeat rings on the ice)
+          pulses = pulses.filter(function (p) { return now - p.t0 < 2400; });
+          for (var pi = 0; pi < pulses.length; pi++) {
+            var pu = pulses[pi];
+            var pt = (now - pu.t0) / 2400;
+            var pr = easeOut(pt) * W * (pu.big ? 0.55 : 0.38);
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.scale(1, 0.42);
+            ctx.beginPath();
+            ctx.arc(0, 0, pr, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(170,225,255," + (0.5 * (1 - pt)) + ")";
+            ctx.lineWidth = 2.5 * (1 - pt) + 0.5;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // shards from the shatter
+          if (shards.length) {
+            var allDead = true;
+            for (var si = 0; si < shards.length; si++) {
+              var sh = shards[si];
+              var age = state === "loop" ? (((now - loopStart) % LOOP) / 1000 - 1.05) : (now - crackStart) / 1000;
+              if (age < 0) { allDead = false; continue; }
+              if (age > sh.life) continue;
+              allDead = false;
+              var sx = sh.x + sh.vx * age;
+              var sy = sh.y + sh.vy * age + 150 * age * age;
+              ctx.save();
+              ctx.translate(sx, sy);
+              ctx.rotate(sh.rot + sh.vr * age);
+              ctx.globalAlpha = 1 - age / sh.life;
+              ctx.fillStyle = "rgba(190,235,255,0.9)";
+              ctx.beginPath();
+              ctx.moveTo(0, -sh.size); ctx.lineTo(sh.size * 0.7, sh.size * 0.6); ctx.lineTo(-sh.size * 0.7, sh.size * 0.6);
+              ctx.closePath(); ctx.fill();
+              ctx.restore();
+            }
+            if (allDead) shards = [];
+          }
+
+          // motes: flowers dissolving into light, swirling back to the crystal
+          if (motes.length && state === "loop") {
+            var tm = ((now - loopStart) % LOOP) / 1000;
+            var conv = ease(seg(tm, 15.0, 16.25));
+            for (var mi = 0; mi < motes.length; mi++) {
+              var mo = motes[mi];
+              var rise = clamp((tm - 13.2) / 2, 0, 1);
+              var mx = mo.x + mo.vx * rise * 1.6 + Math.sin(now * 0.002 + mo.off) * 6;
+              var my = mo.y + mo.vy * rise * 1.6;
+              if (conv > 0) {
+                var tx = centerX, ty = centerY - H * 0.20;
+                mx = mx + (tx - mx) * conv;
+                my = my + (ty - my) * conv;
+              }
+              var ma = (1 - ease(seg(tm, 13.2, 13.9))) * 0 + (tm > 13.4 ? 1 : 0);
+              ma = clamp(1 - conv * 0.4, 0, 1) * (tm > 13.35 ? 1 : 0);
+              if (ma <= 0) continue;
+              ctx.save();
+              ctx.globalAlpha = ma * 0.9;
+              ctx.fillStyle = mo.warm ? "rgba(255,196,120,1)" : "rgba(180,230,255,1)";
+              ctx.shadowColor = mo.warm ? "rgba(255,170,90,0.9)" : "rgba(150,215,255,0.9)";
+              ctx.shadowBlur = 7;
+              ctx.beginPath(); ctx.arc(mx, my, mo.r, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          // crystal (drawn last, above the lake)
+          if (crystalA > 0.01) {
+            drawCrystal(centerX, crystalY, crystalSize, crystalRot, crystalA, reduced ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.002));
+          }
+
+          // snowfall
+          if (!reduced) {
+            ctx.fillStyle = "rgba(235,248,255,0.75)";
+            for (var ni = 0; ni < snow.length; ni++) {
+              var sn = snow[ni];
+              sn.y += sn.v * 0.016;
+              sn.x += Math.sin(now * 0.0006 + sn.drift) * 0.25;
+              if (sn.y > H + 3) { sn.y = -3; sn.x = Math.random() * W; }
+              ctx.globalAlpha = 0.25 + 0.4 * ((ni % 5) / 5);
+              ctx.beginPath(); ctx.arc(sn.x, sn.y, sn.r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          // vignette
+          var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
+          vg.addColorStop(0, "rgba(0,0,5,0)");
+          vg.addColorStop(1, "rgba(0,0,8,0.42)");
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, W, H);
+
+          requestAnimationFrame(frame);
+        }
+
+        var drawCracksAfter = 0;
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
